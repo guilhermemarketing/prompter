@@ -97,6 +97,10 @@ Para videoaulas, cursos online e tutoriais, use o modo Tela: grave a tela inteir
   - correção automática da sincronia labial depois de cada gravação, sem recodificar;
   - fila de áudio sem descartes.
 - **Cor fiel:** os arquivos saem marcados como sRGB e ficam iguais à prévia.
+- **Pasta das gravações:** salve onde quiser, inclusive num SSD externo, em **⋯ → Salvar em → Escolher pasta…**. O Prompter lembra da escolha:
+  - se o disco estiver desconectado ao gravar, avisa, salva em Filmes › Prompter e volta ao disco quando ele reaparecer;
+  - se o disco sumir ou encher no meio da gravação, para e avisa na hora;
+  - se couberem menos de 10 minutos, avisa antes.
 
 ## Zoom, enquadramento automático, chroma key, luz, filtros e LUTs na webcam do Mac
 
@@ -264,7 +268,7 @@ rm -P /tmp/k.pem /tmp/id.p12 /tmp/c.pem /tmp/prompter-cert.cnf
 
 O app pede acesso à câmera e ao microfone. Para gravar a tela, pede também Gravação de Tela e Áudio do Sistema. Nada sai do Mac: transcrição, segmentação de pessoa e análise de sincronia rodam localmente. Na primeira vez em que o modo voz é usado num idioma, o macOS baixa o modelo de voz da Apple. A única outra conexão é a verificação de atualizações (abaixo), que só consulta qual é a versão mais recente e pode ser desligada.
 
-Os vídeos ficam em `~/Movies/Prompter/`.
+Os vídeos ficam em `~/Movies/Prompter/` ou na pasta que você escolher em **⋯ → Salvar em**.
 
 ## Atalhos de teclado
 
@@ -354,6 +358,7 @@ Sim. Escolha o modo Tela e grave a tela inteira, uma janela ou uma área, com a 
 - **`FrameProcessor`:** luz, cor, LUT, máscara de pessoa e chroma, recorte e escala na GPU, com renderização assíncrona.
 - **`ScreenCompositor`:** tela mais câmera em destaque.
 - **`MovieWriter`:** AVAssetWriter com fila de áudio e preenchimento de lacunas.
+- **`RecordingDestination`:** pasta das gravações, com memória da escolha e reserva quando o disco não está conectado.
 - **`SpeechFollower` + `ScriptAligner`:** voz → posição no roteiro.
 - **`PrompterLayout` + `PrompterTextView`:** TextKit, karaokê e rolagem a 120 Hz.
 - **`LipSync`:** medição e correção da sincronia labial, nos dois sentidos (−500 a +500 ms). Para medir ou corrigir um arquivo: `--measure-sync ARQUIVO` ou `--fix-sync ARQUIVO`.
@@ -409,6 +414,7 @@ Prompter foi criado por [Gui, do gui.marketing](https://gui.marketing).
   - dual-mono microphone;
   - automatic lip-sync correction after each recording;
   - drop-free audio pipeline.
+- **Recordings folder:** save anywhere, including an external SSD, from **⋯ → Save to → Choose Folder…**. Prompter remembers your choice, and falls back to Movies › Prompter with a notice if the disk is not connected.
 
 ### Frequently asked questions
 

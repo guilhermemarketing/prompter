@@ -13,9 +13,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.5</string>
+	<string>2.6</string>
 	<key>CFBundleVersion</key>
-	<string>7</string>
+	<string>8</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleDevelopmentRegion</key>
@@ -45,6 +45,10 @@
 	<string>O Prompter usa a câmera para mostrar a prévia e gravar seu vídeo.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>O Prompter usa o microfone para gravar o áudio do seu vídeo.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>O Prompter salva as gravações na pasta que você escolheu neste disco.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>O Prompter salva as gravações na pasta que você escolheu neste disco de rede.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>O Prompter reconhece sua fala no próprio Mac para o texto acompanhar o que você diz.</string>
 </dict>

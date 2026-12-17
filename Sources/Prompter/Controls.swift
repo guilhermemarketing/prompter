@@ -501,7 +501,8 @@ struct MoreMenu: View {
             Text(L("Sincronia labial: \(Int(((capture.activeLatency ?? 0) * 1000).rounded())) ms compensados, ajuste automático pela fala",
                     "Lip sync: \(Int(((capture.activeLatency ?? 0) * 1000).rounded())) ms compensated, auto-adjusted from speech"))
             Divider()
-            Button(L("Abrir pasta de gravações", "Open recordings folder")) { capture.revealFolder() }
+            RecordingFolderMenu(app: app, destination: app.destination, isRecording: capture.isRecording)
+            Button(L("Abrir pasta de gravações", "Open recordings folder")) { app.openRecordingsFolder() }
             CheckForUpdatesButton()
             AutomaticUpdatesToggle()
         } label: {

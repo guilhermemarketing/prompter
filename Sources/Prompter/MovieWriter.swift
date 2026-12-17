@@ -14,6 +14,8 @@ final class MovieWriter {
     private let adaptor: AVAssetWriterInputPixelBufferAdaptor
     private let audio: AVAssetWriterInput?
     private(set) var hasStarted = false
+    /// O arquivo não aceita mais nada (disco desconectado ou cheio): é preciso parar a gravação.
+    var hasFailed: Bool { writer.status == .failed }
     private var startTime = CMTime.invalid
     private var lastVideoTime = CMTime.negativeInfinity
     /// Áudio à espera do codificador. Nunca se descarta áudio: um bloco perdido adiantaria todo o
@@ -189,6 +191,10 @@ final class MovieWriter {
         guard hasStarted else {
             writer.cancelWriting()
             completion(Failure.noFrames)
+            return
+        }
+        guard !hasFailed else {
+            completion(writer.error)
             return
         }
         // Esvazia a fila de áudio antes de fechar (até ~3 s de espera pelo codificador).

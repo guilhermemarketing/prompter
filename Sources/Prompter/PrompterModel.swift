@@ -191,7 +191,7 @@ final class PrompterModel: ObservableObject {
 
     No modo tempo, Espaço inicia e pausa a rolagem, e as setas ↑ e ↓ ajustam a velocidade. Em qualquer modo, role no trackpad para reposicionar.
 
-    ⌘R grava e para. Os vídeos vão para Filmes › Prompter.
+    ⌘R grava e para. Os vídeos vão para Filmes › Prompter, ou para a pasta que você escolher no menu ⋯.
 
     Mantenha o olhar nesta linha. Ela está o mais perto possível da lente.
     """
@@ -205,7 +205,7 @@ final class PrompterModel: ObservableObject {
 
     In timed mode, Space starts and pauses scrolling, and the ↑ and ↓ arrows adjust the speed. In either mode, scroll on the trackpad to reposition.
 
-    ⌘R starts and stops recording. Videos go to Movies › Prompter.
+    ⌘R starts and stops recording. Videos go to Movies › Prompter, or to the folder you choose in the ⋯ menu.
 
     Keep your eyes on this line. It is as close to the lens as possible.
     """

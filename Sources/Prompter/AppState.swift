@@ -18,6 +18,9 @@ final class AppState: ObservableObject {
 
     let prompter = PrompterModel()
     let capture = CaptureEngine()
+    let destination = RecordingDestination()
+    /// Pasta da gravação em andamento (para explicar uma falha se o disco sumir).
+    private var recordingFolder: URL?
     let follower = SpeechFollower()
     let presets = PresetStore()
 
@@ -296,7 +299,14 @@ final class AppState: ObservableObject {
         showAdjustmentsPanel = false
         showLUTPanel = false
         showScreenPanel = false
-        capture.startRecording()
+        let target = destination.resolve()
+        recordingFolder = target.folder
+        capture.startRecording(in: target.folder)
+        if let name = target.unavailable {
+            show(L("\(name) não está disponível. Gravando em Filmes › Prompter.", "\(name) isn't available. Recording to Movies › Prompter."), .error)
+        } else {
+            warnIfShortOnSpace(in: target.folder)
+        }
         if !prompter.isPlaying { play() }
     }
 
@@ -304,10 +314,63 @@ final class AppState: ObservableObject {
         pause()
         switch result {
         case .success(let url):
-            show(L("Gravação salva", "Recording saved"), .saved(url))
+            let folder = RecordingDestination.name(of: url.deletingLastPathComponent())
+            show(L("Gravação salva em \(folder)", "Recording saved to \(folder)"), .saved(url))
             correctLipSync(at: url)
-        case .failure(let error): show(L("Não foi possível salvar: \(error.localizedDescription)", "Couldn't save: \(error.localizedDescription)"), .error)
+        case .failure(let error):
+            if let folder = recordingFolder, !RecordingDestination.isVolumeMounted(folder) {
+                let name = RecordingDestination.name(of: folder)
+                show(L("Gravação interrompida: o disco de \(name) foi desconectado.", "Recording stopped: the disk for \(name) was disconnected."), .error)
+            } else {
+                show(L("Não foi possível salvar: \(error.localizedDescription)", "Couldn't save: \(error.localizedDescription)"), .error)
+            }
         }
+    }
+
+    /// Avisa, sem impedir, quando cabem menos de 10 minutos no disco.
+    private func warnIfShortOnSpace(in folder: URL) {
+        let files = capture.screen.mode == .screen ? max(capture.screen.outputs.count, 1) : 1
+        let rate = capture.effective.megabytesPerMinute * Double(files)
+        guard let minutes = RecordingDestination.minutesAvailable(in: folder, megabytesPerMinute: rate), minutes < 10 else { return }
+        let time = minutes < 1 ? L("menos de 1 min", "less than 1 min") : "~\(Int(minutes)) min"
+        show(L("Pouco espaço em disco: cabem \(time) de gravação.", "Low disk space: room for \(time) of recording."), .error)
+    }
+
+    // MARK: Pasta das gravações
+
+    func chooseRecordingsFolder() {
+        guard !capture.isRecording else { return }
+        let panel = NSOpenPanel()
+        panel.message = L("Escolha onde salvar as gravações. O Prompter vai lembrar desta pasta.", "Choose where to save recordings. Prompter will remember this folder.")
+        panel.prompt = L("Escolher", "Choose")
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.directoryURL = destination.isDisconnected ? nil : destination.custom ?? RecordingDestination.standard
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try destination.choose(url)
+            if RecordingDestination.limitsFileSize(url) {
+                show(L("Este disco só aceita arquivos de até 4 GB: gravações longas vão falhar. Prefira APFS ou exFAT.", "This disk only accepts files up to 4 GB: long recordings will fail. Prefer APFS or exFAT."), .error)
+            } else {
+                show(L("As gravações vão para \(destination.name)", "Recordings will go to \(destination.name)"), .info)
+            }
+        } catch {
+            show(error.localizedDescription, .error)
+        }
+    }
+
+    func useStandardRecordingsFolder() {
+        destination.useStandard()
+        show(L("As gravações vão para \(destination.name)", "Recordings will go to \(destination.name)"), .info)
+    }
+
+    func openRecordingsFolder() {
+        let target = destination.resolve()
+        if let name = target.unavailable {
+            show(L("\(name) não está disponível. Abrindo Filmes › Prompter.", "\(name) isn't available. Opening Movies › Prompter."), .error)
+        }
+        NSWorkspace.shared.open(target.folder)
     }
 
     // MARK: Roteiro

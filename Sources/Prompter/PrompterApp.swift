@@ -61,7 +61,8 @@ struct PrompterApp: App {
                 Button(L("Texto menor", "Smaller text")) { app.prompter.adjustFont(-4) }
                     .keyboardShortcut("-")
                 Divider()
-                Button(L("Abrir pasta de gravações", "Open recordings folder")) { app.capture.revealFolder() }
+                RecordingFolderMenu(app: app, destination: app.destination, isRecording: app.isRecordingOrCounting)
+                Button(L("Abrir pasta de gravações", "Open recordings folder")) { app.openRecordingsFolder() }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
             }
         }

@@ -482,15 +482,16 @@ final class CaptureEngine: NSObject, ObservableObject {
 
     // MARK: Gravação
 
-    func startRecording() {
+    /// `folder` já vem conferida por RecordingDestination.
+    func startRecording(in folder: URL) {
         guard !isRecording else { return }
         isRecording = true
         recordingStartedAt = nil
         if screen.mode == .screen {
-            startScreenRecording()
+            startScreenRecording(in: folder)
             return
         }
-        let url = Self.nextFileURL()
+        let url = Self.nextFileURL(in: folder)
         let settings = self.effective
         let withAudio = micAccess == .granted
         outputQueue.async { [self] in
@@ -503,18 +504,29 @@ final class CaptureEngine: NSObject, ObservableObject {
     }
 
     func stopRecording() {
-        outputQueue.async { [self] in
-            if !screenWriters.isEmpty {
-                finishScreenRecording()
-                return
-            }
-            guard let writer else { return }
-            self.writer = nil
-            let url = writer.url
-            writer.finish { error in
-                DispatchQueue.main.async { self.finish(error.map { .failure($0) } ?? .success(url)) }
-            }
+        outputQueue.async { [self] in finishWriters() }
+    }
+
+    /// Fecha os arquivos em andamento. Chamado na outputQueue.
+    private func finishWriters() {
+        if !screenWriters.isEmpty {
+            finishScreenRecording()
+            return
         }
+        guard let writer else { return }
+        self.writer = nil
+        let url = writer.url
+        writer.finish { error in
+            DispatchQueue.main.async { self.finish(error.map { .failure($0) } ?? .success(url)) }
+        }
+    }
+
+    /// Se um arquivo falhou no meio (disco desconectado ou cheio), para e avisa na hora, em vez de
+    /// seguir com o cronômetro correndo sem gravar. Chamado na outputQueue.
+    private func stopIfWriterFailed() {
+        guard writer?.hasFailed == true || screenWriters.contains(where: \.hasFailed) else { return }
+        screenLog.error("gravação interrompida: o arquivo parou de aceitar dados")
+        finishWriters()
     }
 
     private func finish(_ result: Result<URL, Error>) {
@@ -525,21 +537,10 @@ final class CaptureEngine: NSObject, ObservableObject {
         onFinishedRecording?(result)
     }
 
-    static var folder: URL {
-        let movies = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Prompter", isDirectory: true)
-        try? FileManager.default.createDirectory(at: movies, withIntermediateDirectories: true)
-        return movies
-    }
-
-    private static func nextFileURL() -> URL {
+    private static func nextFileURL(in folder: URL) -> URL {
         let formatter = DateFormatter()
         formatter.dateFormat = L("yyyy-MM-dd 'às' HH.mm.ss", "yyyy-MM-dd 'at' HH.mm.ss")
         return folder.appendingPathComponent("Prompter \(formatter.string(from: Date())).mov")
-    }
-
-    func revealFolder() {
-        NSWorkspace.shared.open(Self.folder)
     }
 
     // MARK: Medidor de áudio
@@ -634,6 +635,7 @@ final class CaptureEngine: NSObject, ObservableObject {
                         options: [.idleDisplaySleepDisabled, .userInitiated], reason: "Gravando vídeo")
                 }
             }
+            stopIfWriterFailed()
         }
         display(frame, at: time)
     }
@@ -676,6 +678,7 @@ final class CaptureEngine: NSObject, ObservableObject {
             if !screenWriters.isEmpty, let retimed = retimedToHost(recorded) {
                 for screenWriter in screenWriters { screenWriter.append(audio: retimed) }
             }
+            stopIfWriterFailed()
         }
     }
 }
@@ -867,11 +870,12 @@ extension CaptureEngine {
             display(frame.buffer, at: time)
             compositeWriter?.append(video: frame.buffer, at: time)
             if let screenFrame { screenOnlyWriter?.append(video: screenFrame, at: time) }
+            stopIfWriterFailed()
         }
     }
 
-    fileprivate func startScreenRecording() {
-        let folder = Self.nextSessionFolder()
+    fileprivate func startScreenRecording(in destination: URL) {
+        let folder = Self.nextSessionFolder(in: destination)
         let settings = effective
         let cameraSettings = Self.cameraSettings(settings, screen: screen)
         var outputs = screen.outputs.isEmpty ? [.composite] : screen.outputs
@@ -912,6 +916,9 @@ extension CaptureEngine {
                         options: [.idleDisplaySleepDisabled, .userInitiated], reason: "Gravando tela")
                 }
             } catch {
+                compositeWriter = nil
+                screenOnlyWriter = nil
+                cameraWriter = nil
                 DispatchQueue.main.async { self.finish(.failure(error)) }
             }
         }
@@ -969,7 +976,7 @@ extension CaptureEngine {
         return copy
     }
 
-    static func nextSessionFolder() -> URL {
+    static func nextSessionFolder(in folder: URL) -> URL {
         if let diagnosticFolder { return diagnosticFolder.appendingPathComponent("sessão-\(Int(Date().timeIntervalSince1970))", isDirectory: true) }
         let formatter = DateFormatter()
         formatter.dateFormat = L("yyyy-MM-dd 'às' HH.mm.ss", "yyyy-MM-dd 'at' HH.mm.ss")
